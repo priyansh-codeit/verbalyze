@@ -162,7 +162,7 @@ history, mobile layout, Monaco, login and simulated microphone playback.
 ### Vercel Hobby
 
 1. In a dedicated Neon PostgreSQL project, open **Connect**, enable connection pooling and copy the full PostgreSQL URL, including its SSL settings.
-2. Import the GitHub repository on Vercel. Keep the project root at `./` and select **Services**. The [configuration](vercel.json) explicitly routes every path to the single `verbalyze` Dockerfile service. Leave install, build and output overrides unset. Avoid importing the Vite or FastAPI subprojects individually.
+2. Import the GitHub repository on Vercel. Keep the project root at `./` and select **Container**. The [configuration](vercel.json) sets the Container preset explicitly so Vercel builds the root Dockerfile and serves the studio and API together. Leave install, build and output overrides unset. Avoid importing the Vite or FastAPI subprojects individually.
 3. Add these environment variables in Vercel before deploying.
 
 | Name | Value |

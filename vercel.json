@@ -1,13 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "verbalyze": {
-      "root": ".",
-      "runtime": "container",
-      "entrypoint": "Dockerfile"
-    }
-  },
-  "rewrites": [
-    { "source": "/(.*)", "destination": { "service": "verbalyze" } }
-  ]
+  "framework": "container"
 }
