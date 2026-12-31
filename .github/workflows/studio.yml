@@ -39,7 +39,7 @@ jobs:
         run: |
           python -m pip install jsonschema
           curl -fsSL --retry 3 https://openapi.vercel.sh/vercel.json -o /tmp/verbalyze-schema.json
-          python -c 'import json,jsonschema; jsonschema.validate(json.load(open("vercel.json")),json.load(open("/tmp/verbalyze-schema.json")))'
+          python -c 'import json,jsonschema; schema=json.load(open("/tmp/verbalyze-schema.json")); jsonschema.validators.validator_for(schema)(schema).validate(json.load(open("vercel.json")))'
       - run: docker build -t verbalyze-ci .
       - name: Check the deployed entry point and JavaScript runner
         env:
@@ -68,4 +68,4 @@ jobs:
             -d '{"mode":"repository","level":"junior","role":"Frontend","count":1,"repo":"priyansh-codeit/verbalyze"}' \
             http://127.0.0.1:8000/api/plan | python -c 'import json,sys; data=json.load(sys.stdin); assert "questions" in data, data.get("detail"); q=data["questions"][0]; print(q["source"]); assert q["context"]'
       - if: failure()
-        run: docker logs studio
+        run: if docker inspect studio >/dev/null 2>&1; then docker logs studio; fi
