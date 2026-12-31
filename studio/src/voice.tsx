@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { get, set } from "idb-keyval";
-import { Cue, Metrics, clock } from "./data";
+import { api, Cue, Metrics, clock } from "./data";
 export function useVoice() {
   const [active, update] = useState(false),
     [level, meter] = useState(0),
@@ -46,6 +46,7 @@ export function useVoice() {
   );
   async function start(
     record: boolean,
+    whisper: boolean,
     base: string,
     onText: (value: string) => void,
   ) {
@@ -98,7 +99,7 @@ export function useVoice() {
       }
       tick();
       update(true);
-      if (record && window.MediaRecorder) {
+      if ((record || whisper) && window.MediaRecorder) {
         const r = new MediaRecorder(mic);
         recorder.current = r;
         const blobs: Blob[] = [];
@@ -109,6 +110,7 @@ export function useVoice() {
         r.start();
       } else if (record)
         warn("Audio recording is unavailable in this browser.");
+      if (whisper) return;
       const Speech =
         (window as any).SpeechRecognition ||
         (window as any).webkitSpeechRecognition;
@@ -148,10 +150,26 @@ export function useVoice() {
       wait(false);
     }
   }
-  async function finish(text: string): Promise<Metrics> {
+  async function transcribe(base: string, write: (s: string) => void) {
+    stop();
+    if (!finished.current) return;
+    wait(true);
+    try {
+      const form = new FormData();
+      form.append("file", await finished.current, "voice.webm");
+      const result = await api<{ cues: Cue[] }>("transcribe", form);
+      cues.current = result.cues;
+      write([base, ...result.cues.map((c) => c.text)].join(" ").trim());
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  async function finish(text: string, save: boolean): Promise<Metrics> {
     stop();
     let audio = "";
-    if (finished.current) {
+    if (save && finished.current) {
       const blob = await finished.current;
       if (blob.size) {
         audio = crypto.randomUUID();
@@ -179,7 +197,7 @@ export function useVoice() {
       audio,
     };
   }
-  return { start, stop, finish, active, pending, notice, level };
+  return { transcribe, start, stop, finish, active, pending, notice, level };
 }
 export function Replay({ metrics: m }: { metrics: Metrics }) {
   const [url, change] = useState(""),

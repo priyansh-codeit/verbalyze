@@ -1,0 +1,25 @@
+services:
+  studio:
+    build:
+      context: .
+      args:
+        VOICE: ${VOICE:-0}
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - data:/data
+      - speech:/home/studio/.cache
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/verbalyze.sqlite}
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      EMBED_MODEL: ${EMBED_MODEL:-}
+      WHISPER_MODEL: ${WHISPER_MODEL:-}
+      JUDGE0_URL: ${JUDGE0_URL:-}
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ai]
+    volumes: [models:/root/.ollama]
+volumes:
+  data:
+  models:
+  speech:

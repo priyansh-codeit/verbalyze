@@ -31,6 +31,7 @@ const initial: Setup = {
   ext: ".py",
   weak: "",
   record: false,
+  whisper: false,
   voice: false,
   follow: true,
   task: "peak",
@@ -155,7 +156,10 @@ function App() {
   }
   if (!config) return <main>{error || "Opening the studio…"}</main>;
   const locked = screen === "room" || screen === "feedback";
-  const checkbox = (key: "follow" | "voice" | "record", title: string) => (
+  const checkbox = (
+    key: "follow" | "voice" | "record" | "whisper",
+    title: string,
+  ) => (
     <label className="check">
       <input
         type="checkbox"
@@ -398,6 +402,11 @@ function App() {
                   </label>
                 )}
                 {checkbox("voice", "Read questions aloud")}
+                {config.whisper &&
+                  checkbox(
+                    "whisper",
+                    "Send mic takes to this server for Whisper transcription",
+                  )}
                 {checkbox("record", "Save audio for replay on this device")}
                 <p className="fine">
                   {config.email
@@ -516,6 +525,7 @@ function App() {
                 mode: report.mode,
                 role: report.role,
                 record: false,
+                whisper: false,
                 task:
                   config.tasks.find((t) => t.title === r.q.source)?.id ||
                   "peak",

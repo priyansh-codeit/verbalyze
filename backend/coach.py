@@ -101,7 +101,7 @@ def plan(mode, level, role, count, cv, job, sources, weak):
                 code,
             )
         )
-    if present or required:
+    if (present or required) and mode != "repository":
         tag = (gaps or required or present)[0]
         excerpt = next(
             (
@@ -131,7 +131,7 @@ def plan(mode, level, role, count, cv, job, sources, weak):
             )
     if weak:
         queue.insert(
-            min(1, len(queue)),
+            min(1, len(queue), count - 1),
             prompt(
                 "Let's revisit this from your last session. " + weak,
                 ["example", "because", "result"],

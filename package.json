@@ -1,13 +1,13 @@
 {
-  "name": "mockmate-ai",
-  "version": "1.0.0",
-  "description": "Voice-First Mock Interview Prep Platform with local Web Speech APIs and audio visualizer rendering.",
-  "main": "index.html",
+  "name": "verbalyze",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Interview practice with source-aware coaching and replay",
   "scripts": {
-    "dev": "browser-sync start --server --files \"*.html, *.css, *.js\""
-  },
-  "dependencies": {},
-  "devDependencies": {
-    "browser-sync": "^3.0.3"
+    "setup": "npm ci --prefix studio && python -m pip install -r requirements-dev.txt",
+    "build": "npm run build --prefix studio",
+    "start": "python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000",
+    "dev": "npm run build && npm start",
+    "test": "python -m pytest -q && npm test --prefix studio"
   }
 }

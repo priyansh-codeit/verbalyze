@@ -108,7 +108,7 @@ export function Room({
         q,
         answer: text,
         grade,
-        metrics: await voice.finish(text),
+        metrics: await voice.finish(text, s.record && !skip),
         code,
         checks,
         previous: old?.grade.score,
@@ -257,7 +257,11 @@ export function Room({
           <button
             disabled={busy || voice.pending}
             onClick={() =>
-              voice.active ? voice.stop() : voice.start(s.record, answer, write)
+              voice.active
+                ? s.whisper
+                  ? voice.transcribe(answer, write)
+                  : voice.stop()
+                : voice.start(s.record, s.whisper, answer, write)
             }
           >
             {voice.active ? (
@@ -273,8 +277,9 @@ export function Room({
             )}
           </button>
           <p className="fine">
-            Browser transcription may send audio to your browser’s speech
-            provider.{" "}
+            {s.whisper
+              ? "Stop the mic to send this take to the configured Whisper server. "
+              : "Browser transcription may send audio to your browser’s speech provider. "}
             {s.record
               ? "Only the last take is saved on this device."
               : "Audio replay is off."}
@@ -286,7 +291,13 @@ export function Room({
             </button>
             <button
               className="primary"
-              disabled={busy || !answer.trim() || voice.pending || running}
+              disabled={
+                busy ||
+                (voice.active && s.whisper) ||
+                !answer.trim() ||
+                voice.pending ||
+                running
+              }
               onClick={() => submit()}
             >
               {busy ? "Reviewing…" : "Submit answer"}

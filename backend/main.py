@@ -158,6 +158,7 @@ def config(user=Depends(account)):
     return dict(
         email=user.email if user else "",
         model=os.getenv("OLLAMA_MODEL", ""),
+        whisper=bool(os.getenv("WHISPER_MODEL")),
         judge=bool(os.getenv("JUDGE0_URL")),
         personas=coach.PERSONAS,
         roles=list(coach.ROLES),
@@ -216,6 +217,13 @@ def resume(file: UploadFile):
     return {"text": text[:12000]}
 
 
+@app.post("/api/transcribe")
+def transcript(file: UploadFile):
+    from .speech import transcribe
+
+    return transcribe(file.file.read(3000001))
+
+
 class Setup(BaseModel):
     mode: str
     level: str
@@ -251,6 +259,7 @@ async def plan(s: Setup):
                 422,
                 "Add a public repository or a named function in a supported language.",
             )
+        sources = await context.semantic(sources, query)
     return coach.plan(s.mode, s.level, s.role, s.count, s.cv, s.job, sources, s.weak)
 
 

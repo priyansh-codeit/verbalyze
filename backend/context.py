@@ -130,3 +130,37 @@ async def github(repo, query):
             422,
             "GitHub could not load this repository. Check public access or rate limits, or paste code.",
         )
+
+
+async def semantic(sources, query):
+    """Rerank the lexical shortlist with optional normalized Ollama embeddings."""
+    import os
+
+    model = os.getenv("EMBED_MODEL")
+    if not model or not sources:
+        return sources
+    items = sources[:16]
+    try:
+        async with httpx.AsyncClient(timeout=35, trust_env=False) as client:
+            r = await client.post(
+                os.getenv("OLLAMA_URL", "http://127.0.0.1:11434") + "/api/embed",
+                json={
+                    "model": model,
+                    "input": [query[:1500]] + [x[1] + " " + x[3] for x in items],
+                },
+            )
+            r.raise_for_status()
+            search, *vectors = r.json()["embeddings"]
+            if len(vectors) != len(items):
+                return sources
+            paired = zip(items, vectors)
+            return [
+                x
+                for x, v in sorted(
+                    paired,
+                    key=lambda row: sum(a * b for a, b in zip(search, row[1])),
+                    reverse=True,
+                )
+            ]
+    except (ValueError, TypeError, KeyError, httpx.HTTPError):
+        return sources

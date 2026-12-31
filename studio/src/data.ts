@@ -17,6 +17,7 @@ export type Config = {
   personas: Record<string, string>;
   email: string;
   model: string;
+  whisper: boolean;
   judge: boolean;
   tasks: Task[];
 };
@@ -33,6 +34,7 @@ export type Setup = {
   snippet: string;
   ext: string;
   record: boolean;
+  whisper: boolean;
   voice: boolean;
   follow: boolean;
   task: string;

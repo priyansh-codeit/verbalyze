@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: verbalyze-studio
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/config
+    envVars:
+      - key: SECURE_COOKIE
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
