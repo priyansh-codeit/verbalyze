@@ -603,4 +603,20 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+class StartupBoundary extends React.Component<React.PropsWithChildren, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error("Verbalyze rendering failed", error, info.componentStack);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <main role="alert" style={{ padding: "3rem", color: "#f4f4ff", background: "#0c0d13", minHeight: "100vh" }}>
+      <h1>Verbalyze</h1>
+      <p>The interface could not load. Try reloading or opening the interview studio directly.</p>
+      <button onClick={() => window.location.reload()}>Reload</button>{" "}
+      <button onClick={() => { window.location.hash = "studio"; window.location.reload(); }}>Open interview studio</button>
+    </main>;
+  }
+}
+createRoot(document.getElementById("root")!).render(<StartupBoundary><App /></StartupBoundary>);
