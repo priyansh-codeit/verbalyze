@@ -39,15 +39,15 @@ jobs:
       - name: Check the deployed entry point and JavaScript runner
         run: |
           docker run -d --name studio -p 127.0.0.1:8000:8000 verbalyze-ci
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8000/api/config
-          curl -fsS http://localhost:8000/ | grep 'Interview studio'
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/api/config
+          curl -fsS http://127.0.0.1:8000/ | grep 'Interview studio'
           curl -fsS -H 'X-Verbalyze: studio' -H 'Content-Type: application/json' \
             -d '{"language":"javascript","task":"peak","source":"function solve(input){return Math.max(...input.split(/ +/).map(Number))}"}' \
-            http://localhost:8000/api/run | python -c 'import json,sys; assert json.load(sys.stdin)["passed"] == [True]*4'
+            http://127.0.0.1:8000/api/run | python -c 'import json,sys; assert json.load(sys.stdin)["passed"] == [True]*4'
       - name: Import public source from this repository
         run: |
           curl -fsS --retry 2 -H 'X-Verbalyze: studio' -H 'Content-Type: application/json' \
             -d '{"mode":"repository","level":"junior","role":"Frontend","count":1,"repo":"priyansh-codeit/verbalyze"}' \
-            http://localhost:8000/api/plan | python -c 'import json,sys; q=json.load(sys.stdin)["questions"][0]; print(q["source"]); assert q["context"]'
+            http://127.0.0.1:8000/api/plan | python -c 'import json,sys; q=json.load(sys.stdin)["questions"][0]; print(q["source"]); assert q["context"]'
       - if: failure()
         run: docker logs studio

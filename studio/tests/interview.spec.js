@@ -39,7 +39,7 @@ test("mobile repository walkthrough", async ({ page: p }) => {
     .getByLabel("Source snippet")
     .fill("def calculate_cost(cost):\n    return 2 * cost");
   await p.getByText("Start interview").click();
-  await expect(p.locator("h2")).toContainText("calculate_cost");
+  await expect(p.locator(".room h2")).toContainText("calculate_cost");
   expect(await p.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(
     375,
   );

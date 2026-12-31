@@ -1,136 +1,170 @@
-# 🗣️ Verbalyze - Voice-First AI Interview Prep Platform
+# Verbalyze
 
-**The future of interview preparation is voice-first. Practice with an AI interviewer that listens, adapts, and challenges you in real-time.**
+[![Studio checks](https://github.com/priyansh-codeit/verbalyze/actions/workflows/studio.yml/badge.svg)](https://github.com/priyansh-codeit/verbalyze/actions/workflows/studio.yml)
 
-Verbalyze is an interactive, high-fidelity mock interview platform built with a pure client-side stack. This application leverages the browser's built-in **Web Speech API** and **Web Audio API** to deliver a fully functional, real-time voice-first interview simulation without requiring external API keys, proxy servers, or cloud configuration.
+Practice a technical interview on code you actually wrote. Bring a public repository,
+explain a function aloud, answer a follow-up and compare your second attempt.
 
----
+![Verbalyze studio with five practice modes and session settings](docs/studio.png)
 
-## 🚀 Key Features
+[Start locally](#start-locally) · [Try an interview](#try-an-interview) · [Enable local AI](#enable-local-ai) · [Tests](#tests) · [Deployment](#deployment)
 
-1. **🗣️ Interactive Voice Interviewer**:
-   - Speaks questions dynamically utilizing local browser Text-to-Speech (TTS) synthesis.
-   - Automatically transcribes your vocal answers in real-time using continuous Speech-to-Text (STT) recognition.
-   
-2. **🎙️ Web Audio Waveform Visualizer**:
-   - Captures raw audio stream from your microphone via `MediaStreamAudioSourceNode`.
-   - Processes frequencies using `AnalyserNode` to execute a Fast Fourier Transform (FFT).
-   - Animates a glowing, real-time cyan frequency waveform on an HTML5 Canvas when you speak.
-   - Automatically transitions to a smooth, rhythmic indigo breathing sine wave when the AI speaks or is processing.
+## Start locally
 
-3. **🎯 Multi-Mode Configuration**:
-   - **Behavioral Focus**: Questions designed to test teamwork, leadership, and conflict resolution using the STAR method structure.
-   - **Technical Focus**: JavaScript event loop, CSS positionings, closures, virtual DOM diffing, Virtual vs Real DOM, SQL vs NoSQL, and bundle optimization.
-   - **System Design Focus**: Bitly URL shortener architectures, real-time Slack/WhatsApp design, CDN geo-routing, and distributed payment idempotency.
-   - **Target Seniority**: Adjust answer expectations and grading parameters for **Junior**, **Mid-Level**, and **Senior** candidates.
-   - **Target Role Selection**: Choose from Frontend, Backend, Fullstack, Mobile, or DevOps.
+The default studio runs on your computer with SQLite, browser speech and local
+practice feedback. No model, cloud account or paid API is required.
 
-4. **📊 Intelligent Report Card**:
-   - Evaluates performance across 4 weighted metrics:
-     * **Keywords Matched (40%)**: Searches transcripts using boundary regex matching for essential conceptual technical/behavioral terms.
-     * **Completeness (30%)**: Compares word count against role difficulty targets (Junior: 40 words, Mid: 70 words, Senior: 100 words).
-     * **Clarity (10%)**: Scans responses for verbal filler phrases (`um`, `uh`, `like`, `basically`, `actually`, `you know`) and applies minor grading penalties.
-     * **Structure (20%)**: Checks for logical connectors (`because`, `therefore`, `trade-off`) and STAR framework indicators (`situation`, `task`, `action`, `result`).
-   - Generates an overall Letter Grade (`A+`, `A`, `B`, `C`, `F`) and individual question-by-question tip cards suggesting how to improve.
+**With Docker Compose**
 
-5. **🗃️ Persistent Dashboard**:
-   - Stores session history locally in `localStorage` to compute running performance averages.
-   - Renders category mastery progress bars (Behavioral, Technical, System Design).
-   - Lists recent attempts with clickable cards to reload previous feedback reports.
-
----
-
-## 📂 Project Structure
-
-```
-mockmate-ai/
-├── index.html       # HTML5 structural layout, pages/sections setup (SPA routing panels)
-├── style.css        # Premium styling system, dark mode theme variables, and keyframe animations
-├── questions.js     # Structured question bank database containing tags, tips, and target keywords
-├── interview.js     # State machine coordinator managing audio context, speech synthesis, and canvas rendering
-├── feedback.js      # Evaluation engine performing analysis, grading, and tip generation
-├── app.js           # Main app router, page events controller, auth handler, and local statistics binder
-├── package.json     # Project meta, dependency configurations, and development script definitions
-└── push.ps1         # PowerShell deployment script to quickly push local commits to GitHub
+```sh
+docker compose up --build
 ```
 
----
+Open [localhost:8000](http://localhost:8000). The data volume retains accounts
+and reports. Use `docker compose down` to stop the application.
 
-## ⚙️ Architectural Workflow (Under the Hood)
+**With Python 3.12 and Node 22**
 
-### A. The Conversation State Machine (`interview.js`)
-When you click **Begin Voice Session**, the active panel starts a state loop:
-
-```
-[Start Session] 
-      │
-      ▼
-      
-┌──────────────┐      onend (Speech finishes)       ┌───────────────┐
-│ AI Speaking  │────────────────────────────────────>│ User Speaking │
-└──────────────┘                                     └───────────────┘
-      ▲                                                      │
-      │                                                      │ onSubmit / onSilence / manualInput
-      │ 1.2s delay ("Thinking")                              ▼
-┌──────────────┐                                     ┌───────────────┐
-│  Processing  │<────────────────────────────────────│   Listening / │
-└──────────────┘                                     │  Transcribing │
-                                                     └───────────────┘
+```sh
+python -m venv .venv
+source .venv/bin/activate
+npm run setup
+npm run dev
 ```
 
-1. **AI Speaking**: The engine retrieves the question. The pulse dot glows violet and the canvas draws a breathing wave. The browser synthesizes speech.
-2. **User Speaking**: As soon as speech synthesis finishes, the microphone activates. The status dot turns green, and Web Speech Recognition listens continuously, printing interim and final transcripts directly to the screen.
-3. **Processing**: Once the user submits, skips, or stays silent, the microphone turns off, the engine enters a 1.2s artificial "thinking" delay, saves the question transcripts, and moves to the next question.
+In Windows PowerShell use `.\.venv\Scripts\Activate.ps1` for activation.
+The root dev command builds the studio and starts the API on port 8000.
+For live UI editing run `npm run dev --prefix studio` in another terminal
+and visit the URL Vite prints. The root HTML and original JavaScript files
+preserve the earlier static prototype. Opening them directly launches version 1.
 
-### B. The Evaluation Engine (`feedback.js`)
-The `FeedbackEngine` computes a final score ($0$ to $100$) for each question based on a weighted average of four factors:
+## Try an interview
 
-$$\text{Score} = (\text{Keywords} \times 0.40) + (\text{Completeness} \times 0.30) + (\text{Structure} \times 0.20) + (\text{Clarity} \times 0.10)$$
+1. Choose **Defend your code**, set one core question and paste
+   `https://github.com/priyansh-codeit/verbalyze`. You can also paste a named
+   function in Python, JavaScript, JSX, TypeScript or TSX. Pasted code takes priority.
+2. Pick **Senior engineer** for trade-offs or **Mentor** for hints. Other
+   styles include a startup CTO, HR recruiter, research professor and strict
+   interviewer with a 90-second answer timer.
+3. Explain one input, one failure and a test. Speak or type. Check your
+   transcript before submitting. Each core question can add one follow-up.
+4. Open the session review, retry a question and compare scores. Use
+   **Progress** to revisit reports, inspect the skill chart and see eight
+   weeks of score history. The calendar covers 84 days.
+5. In the next session, enable the option to revisit the weakest non-coding
+   answer from your previous report.
 
-* **Keyword Analysis (40%)**: Compares transcript strings with regular expressions. E.g., for a "closures" question, it scans for `\bclosure\b`, `\blexical scope\b`, `\bencapsulation\b`, etc.
-* **Completeness (30%)**: Standardizes word count against target length based on selected seniority levels.
-* **Structure (20%)**: Checks for analytical and behavioral connector words.
-* **Clarity (10%)**: Deducts 5 points per filler word (`um`, `uh`, `like`, `basically`, etc.), with a floor of 20 points.
+For a job-specific interview, expand **Personalize**. Upload a text-based
+résumé PDF (up to 3 MB, first six pages) or paste text and add the job description.
+The app checks a fixed skills vocabulary. Missing terms are prompts to review,
+not proof that a candidate lacks a skill. Short sessions prioritize the first
+matching prompts. The report suggests up to three areas to revisit.
 
-### C. Client-Side Page Router (`app.js`)
-- Employs a Single Page Application (SPA) structure. Navigates seamlessly by toggling container visibility (`display: none` / `display: block`) accompanied by custom fade-in classes.
-- Intercepts restricted route pages (Dashboard, Practice room, Feedback forms). If a user session does not exist in `localStorage`, the router redirects them to the authentication gate.
+### How feedback works
 
----
+| Mode | What it measures |
+| --- | --- |
+| Practice signals | Topic coverage (40%), reasoning phrases (30%) and examples (30%). Includes simple checks for opposing statements about selected tools. |
+| Local AI | Ollama reviews the answer, code and recent responses. Weights are correctness 35%, depth 20%, relevance 15%, clarity 15%, examples 10% and structure 5%. The model proposes a correction, improved example and next question. |
+| Voice | Approximate words per minute, microphone onset, pauses over 1.2 seconds, filler phrases and longest speech segment. The last microphone take supplies timing. Edits to the transcript can affect the estimate. |
 
-## 🛠️ Getting Started & Local Development
+A high practice score does not establish technical correctness. Model
+suggestions can also be wrong. Compare like-for-like sessions and use the
+feedback to choose the next exercise. These are self-study tools.
 
-### Prerequisites
-- Node.js (v14 or higher recommended)
-- A modern, secure web browser supporting the Web Speech API and Web Audio API (Google Chrome, Microsoft Edge, or Safari).
+## Enable local AI
 
-### Setup Instructions
+With Docker Compose, copy `.env.example` to `.env`. Start the model service,
+download the models once, then start the app.
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/priyansh-codeit/verbalyze.git
-   cd verbalyze
-   ```
+```sh
+docker compose --profile ai up -d ollama
+docker compose exec ollama ollama pull qwen2.5:3b
+docker compose exec ollama ollama pull nomic-embed-text
+docker compose --profile ai up -d --build studio
+```
 
-2. **Install dependencies**:
-   This project uses `browser-sync` to support real-time hot-reloads and local servers without heavy frameworks:
-   ```bash
-   npm install
-   ```
+Native users can run Ollama separately, pull the same models and export
+`OLLAMA_MODEL` and `EMBED_MODEL` in the API shell. The default native
+`OLLAMA_URL` is `http://127.0.0.1:11434`. Native startup does not read .env.
+Model downloads need local disk space, memory and network access. The coach
+falls back to practice signals when the model is unavailable or returns an
+invalid rubric.
 
-3. **Run the local development server**:
-   ```bash
-   npm run dev
-   ```
+Repository interviews read up to six source files under 100 KB from the
+default branch through the public GitHub API. Tree-sitter extracts named
+symbols and short excerpts. With embeddings enabled, the server ranks the
+shortlist by similarity to the role and job text. Otherwise it uses lexical
+matching. A sampled excerpt cannot represent the full architecture.
+GitHub rate limits can interrupt imports. Paste a function in that case.
 
-4. **Access the application**:
-   - Open your browser and navigate to `http://localhost:3000`.
-   - Ensure you grant **microphone permissions** in your browser settings when starting an interview.
+### Speech and privacy
 
----
+- Browser speech requires support and microphone permission on localhost or HTTPS.
+  The browser may send audio to its speech provider. Typing always works.
+- For optional server-side Whisper, enable both voice settings in the example
+  environment and rebuild. With a native install, run
+  `python -m pip install -r requirements-voice.txt` and set
+  `WHISPER_MODEL=base.en`. The first transcription downloads the model.
+  Opt in at setup and stop the mic before submitting. This sends the take
+  to the studio server. The server processes audio in memory and returns
+  timed text. Keep clips below 3 MB.
+- Audio replay requires explicit consent. The last submitted take stays in
+  IndexedDB on that device. Transcript buttons seek to approximate segment
+  times. Browser recognition timing is approximate. Use a private device.
+- Guest history uses browser storage. Registered accounts use Argon2 password
+  hashes and seven-day HTTP-only session cookies. Saved reports may include
+  source excerpts, résumé quotes, code and answers. Up to 60 recent reports
+  are displayed. Delete reports from Progress. Clearing browser site data
+  removes local recordings, including any left by interrupted sessions.
+- The backend receives your setup fields and answers. Only provide material
+  you can share with the configured host. Keep credentials out of snippets.
+  Use a trusted local model endpoint. There is no account recovery service.
 
-## 👤 Author
+## Live coding
 
-Developed with ❤️ by **Priyansh Yadav**
-- **Email**: [y.priyansh2438@gmail.com](mailto:y.priyansh2438@gmail.com)
-- **GitHub**: [priyansh-codeit](https://github.com/priyansh-codeit)
+Choose Peak traffic, First unique or Pair sum. Monaco loads on demand. A
+run checks a sample and three hidden cases. The reference complexity is
+for a suggested solution. Local AI can also review the submitted code.
+
+| Language | Execution |
+| --- | --- |
+| JavaScript | Write `function solve(input)` and return a value. Each case uses a fresh QuickJS WebAssembly context, with memory and runtime limits. |
+| Python, Java, C++ | Read stdin and print the answer. Set `JUDGE0_URL` to a separately operated, isolated Judge0 CE API. The adapter uses IDs 71, 62 and 54. Check the IDs on your instance. Without a runner these modes are editor-only. |
+
+No third-party execution provider is enabled by default. A configured
+Judge0 host receives source and test inputs. Its operator must disable
+network access for submissions and enforce isolation and quotas.
+
+## Tests
+
+Activate the Python environment and run `npm run setup` first.
+
+```sh
+npm run build
+cd studio
+npx playwright install chromium
+cd ..
+npm test
+```
+
+[Backend tests](tests/test_api.py) cover session isolation, the rubric,
+Tree-sitter, import and model adapters, PDF rejection and actual JavaScript
+execution. External model and Judge0 calls use fixtures.
+[Browser tests](studio/tests/interview.spec.js) cover interviews, retries,
+history, mobile layout, Monaco, login and simulated microphone playback.
+
+## Deployment
+
+The [Dockerfile](Dockerfile) serves the React build and FastAPI from the same
+origin. The [Render Blueprint](render.yaml) requests a free web instance.
+Supply a persistent PostgreSQL connection as `DATABASE_URL` through the host's
+secret settings. Check hosting and database quotas before provisioning.
+No public deployment is bundled with the repository.
+
+Keep the heavy optional models on a suitable local machine. For a public
+service, use HTTPS, persistent storage, request-size and concurrency limits,
+abuse controls and an isolated runner. The in-memory limiter is per process.
+This project is intended for interview practice.
+
+Built by [Priyansh Yadav](https://github.com/priyansh-codeit).
