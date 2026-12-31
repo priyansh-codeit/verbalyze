@@ -97,6 +97,9 @@ symbols and short excerpts. With embeddings enabled, the server ranks the
 shortlist by similarity to the role and job text. Otherwise it uses lexical
 matching. A sampled excerpt cannot represent the full architecture.
 GitHub rate limits can interrupt imports. Paste a function in that case.
+Operators can optionally set GITHUB_READ_TOKEN on the server with read-only
+public access. The importer refuses private repositories. The CI container
+uses the workflow’s short-lived read-only token for its own repository.
 
 ### Speech and privacy
 

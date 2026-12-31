@@ -172,7 +172,7 @@ def test_public_source_and_embeddings(monkeypatch):
     monkeypatch.setenv("EMBED_MODEL", "fixture")
 
     async def fake_get(self, url):
-        data = {"default_branch": "main"}
+        data = {"default_branch": "main", "visibility": "public"}
         if "/trees/" in url:
             data = {
                 "tree": [
@@ -257,3 +257,22 @@ def test_voice_adapter(monkeypatch):
 def test_memory_single_question():
     r = api.post("/api/plan", json={**setup, "count": 1, "weak": "What is a cache?"})
     assert r.json()["questions"][0]["source"] == "Review"
+
+
+def test_private_source_stays_private(monkeypatch):
+    monkeypatch.setenv("GITHUB_READ_TOKEN", "fixture")
+    calls = []
+
+    async def get(self, url):
+        calls.append(url)
+        return httpx.Response(
+            200,
+            request=httpx.Request("GET", url),
+            json={"visibility": "private", "private": True, "default_branch": "main"},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", get)
+    r = api.post(
+        "/api/plan", json={**setup, "mode": "repository", "repo": "owner/repo"}
+    )
+    assert r.status_code == 422 and len(calls) == 1

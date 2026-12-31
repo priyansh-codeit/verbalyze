@@ -1,6 +1,6 @@
 """Read a bounded sample of public source. Never clone, import or execute it."""
 
-import re, base64, math
+import os, re, base64, math
 from pathlib import PurePosixPath
 from urllib.parse import quote
 import httpx
@@ -84,15 +84,27 @@ async def github(repo, query):
     root = (
         "https://api.github.com/repos/" + match[1] + "/" + match[2].removesuffix(".git")
     )
+    token = os.getenv("GITHUB_READ_TOKEN")
+    headers = {
+        "User-Agent": "Verbalyze-Studio",
+        "Accept": "application/vnd.github+json",
+    }
+    if token:
+        headers["Authorization"] = "Bearer " + token
     try:
-        async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
+        async with httpx.AsyncClient(
+            headers=headers, timeout=10, trust_env=False
+        ) as client:
 
             async def get(path):
                 r = await client.get(root + path)
                 r.raise_for_status()
                 return r.json()
 
-            branch = (await get(""))["default_branch"]
+            meta = await get("")
+            if meta.get("private") or (token and meta.get("visibility") != "public"):
+                raise HTTPException(422, "Only public repositories are supported.")
+            branch = meta["default_branch"]
             tree = (await get("/git/trees/" + quote(branch, safe="") + "?recursive=1"))[
                 "tree"
             ]
@@ -125,6 +137,11 @@ async def github(repo, query):
                     "No supported functions found. Try pasting a Python, JS or TS snippet.",
                 )
             return rank(found, query)
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            422,
+            f"GitHub returned HTTP {exc.response.status_code}. Check access and request limits or paste code.",
+        )
     except (httpx.HTTPError, KeyError, ValueError):
         raise HTTPException(
             422,
