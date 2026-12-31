@@ -293,3 +293,21 @@ def test_vercel_requires_persistent_database(monkeypatch):
             database_url()
             == "postgresql+psycopg://user:pass@db/verbalyze?sslmode=require"
         )
+
+
+def test_cold_start_without_postgres():
+    import subprocess, sys
+
+    env = {**os.environ, "VERCEL": "1", "DATABASE_URL": ""}
+    script = """
+from fastapi.testclient import TestClient
+from backend.main import app
+c=TestClient(app,headers={'X-Verbalyze':'studio'})
+assert c.get('/api/health').status_code==200
+assert c.get('/api/config').json()['email']==''
+assert c.get('/api/health/database').status_code==503
+assert c.post('/api/plan',json={'mode':'technical','role':'Backend','level':'junior','count':1}).status_code==200
+c.cookies.set("verbalyze","stale")
+assert c.get('/api/config').json()['storageOffline']
+"""
+    subprocess.run([sys.executable, "-c", script], check=True, env=env, timeout=20)

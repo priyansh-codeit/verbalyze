@@ -19,7 +19,9 @@ from sqlalchemy import (
     delete,
 )
 from sqlalchemy.orm import declarative_base, Session
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from functools import lru_cache
+import logging
 from . import coach, context, challenges
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,16 +38,6 @@ def database_url():
     return url or "sqlite:///verbalyze.sqlite"
 
 
-url = database_url()
-options = {}
-if url.startswith("postgresql+psycopg://"):
-    # Bound the connections used by each independently scaling instance.
-    options = dict(
-        pool_size=2,
-        max_overflow=1,
-        connect_args={"prepare_threshold": None, "connect_timeout": 10},
-    )
-engine = create_engine(url, pool_pre_ping=True, **options)
 Base = declarative_base()
 
 
@@ -70,11 +62,31 @@ class Report(Base):
     data = Column(JSON, nullable=False)
 
 
-with engine.begin() as connection:
-    if connection.dialect.name == "postgresql":
-        # Serialize initial table creation across simultaneous cold starts.
-        connection.execute(text("SELECT pg_advisory_xact_lock(83259841)"))
-    Base.metadata.create_all(connection)
+@lru_cache(maxsize=1)
+def database():
+    # Cache successful initialization only. A later request can recover after an outage.
+    url = database_url()
+    options = {}
+    if url.startswith("postgresql+psycopg://"):
+        # Bound the connections used by each independently scaling instance.
+        options = dict(
+            pool_size=2,
+            max_overflow=1,
+            connect_args={"prepare_threshold": None, "connect_timeout": 6},
+        )
+    engine = create_engine(url, pool_pre_ping=True, **options)
+    try:
+        with engine.begin() as connection:
+            if connection.dialect.name == "postgresql":
+                # Serialize initial table creation across simultaneous cold starts.
+                connection.execute(text("SELECT pg_advisory_xact_lock(83259841)"))
+            Base.metadata.create_all(connection)
+    except Exception:
+        engine.dispose()
+        raise
+    return engine
+
+
 app = FastAPI(title="Verbalyze Studio")
 hasher = PasswordHasher()
 attempts = defaultdict(deque)
@@ -106,9 +118,37 @@ async def guard(request: Request, call_next):
     return r
 
 
+def unavailable(error):
+    logging.getLogger("uvicorn.error").warning(
+        "Database unavailable (%s)", type(error).__name__
+    )
+    return HTTPException(
+        503,
+        "Account storage unavailable. Try guest practice or check the server database settings.",
+    )
+
+
 def session():
-    with Session(engine) as db:
-        yield db
+    try:
+        engine = database()
+    except (SQLAlchemyError, RuntimeError, ValueError, ImportError, OSError) as error:
+        raise unavailable(error) from None
+    try:
+        with Session(engine) as db:
+            yield db
+    except SQLAlchemyError as error:
+        raise unavailable(error) from None
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/api/health/database")
+def storage(db=Depends(session)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ok"}
 
 
 def digest(s):
@@ -178,9 +218,27 @@ def logout(request: Request, response: Response, db=Depends(session)):
 
 
 @app.get("/api/config")
-def config(user=Depends(account)):
+def config(request: Request):
+    email = ""
+    storage_offline = False
+    if request.cookies.get("verbalyze"):
+        try:
+            with Session(database()) as db:
+                user = account(request, db)
+                if user:
+                    email = user.email
+        except (
+            SQLAlchemyError,
+            RuntimeError,
+            ValueError,
+            ImportError,
+            OSError,
+        ) as error:
+            unavailable(error)
+            storage_offline = True
     return dict(
-        email=user.email if user else "",
+        storageOffline=storage_offline,
+        email=email,
         model=os.getenv("OLLAMA_MODEL", ""),
         whisper=bool(os.getenv("WHISPER_MODEL")),
         judge=bool(os.getenv("JUDGE0_URL")),

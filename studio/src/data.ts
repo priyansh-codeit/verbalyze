@@ -13,6 +13,7 @@ export type Task = {
   sample: string[];
 };
 export type Config = {
+  storageOffline?: boolean;
   roles: string[];
   personas: Record<string, string>;
   email: string;

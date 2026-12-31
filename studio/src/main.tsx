@@ -75,11 +75,15 @@ function App() {
   }
   async function refresh() {
     const c = await api<Config>("config");
-    const data = c.email
-      ? await api<Report[]>("history")
-      : JSON.parse(localStorage.getItem("verbalyze.v2") || "[]");
     configure(c);
-    history(data);
+    if (c.storageOffline)
+      warn(
+        "Account storage unavailable. You're in guest mode. Reload to retry.",
+      );
+    history(
+      c.email ? [] : JSON.parse(localStorage.getItem("verbalyze.v2") || "[]"),
+    );
+    if (c.email) history(await api<Report[]>("history"));
   }
   useEffect(() => {
     action(refresh);
