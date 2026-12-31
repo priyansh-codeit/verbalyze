@@ -276,3 +276,20 @@ def test_private_source_stays_private(monkeypatch):
         "/api/plan", json={**setup, "mode": "repository", "repo": "owner/repo"}
     )
     assert r.status_code == 422 and len(calls) == 1
+
+
+def test_vercel_requires_persistent_database(monkeypatch):
+    from backend.main import database_url
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("DATABASE_URL", "sqlite:////data/app.sqlite")
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        database_url()
+    for prefix in ("postgres", "postgresql", "postgresql+psycopg"):
+        monkeypatch.setenv(
+            "DATABASE_URL", prefix + "://user:pass@db/verbalyze?sslmode=require"
+        )
+        assert (
+            database_url()
+            == "postgresql+psycopg://user:pass@db/verbalyze?sslmode=require"
+        )

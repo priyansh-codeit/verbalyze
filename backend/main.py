@@ -15,6 +15,7 @@ from sqlalchemy import (
     Float,
     create_engine,
     select,
+    text,
     delete,
 )
 from sqlalchemy.orm import declarative_base, Session
@@ -22,10 +23,29 @@ from sqlalchemy.exc import IntegrityError
 from . import coach, context, challenges
 
 ROOT = Path(__file__).resolve().parents[1]
-url = os.getenv("DATABASE_URL", "sqlite:///verbalyze.sqlite")
-if url.startswith("postgresql://"):
-    url = url.replace("postgresql://", "postgresql+psycopg://", 1)
-engine = create_engine(url, pool_pre_ping=True)
+
+
+def database_url():
+    url = os.getenv("DATABASE_URL", "").strip()
+    if url.startswith(("postgres://", "postgresql://")):
+        url = "postgresql+psycopg://" + url.split("://", 1)[1]
+    if os.getenv("VERCEL") == "1" and not url.startswith("postgresql+psycopg://"):
+        raise RuntimeError(
+            "Set DATABASE_URL to a persistent PostgreSQL connection in Vercel."
+        )
+    return url or "sqlite:///verbalyze.sqlite"
+
+
+url = database_url()
+options = {}
+if url.startswith("postgresql+psycopg://"):
+    # Bound the connections used by each independently scaling instance.
+    options = dict(
+        pool_size=2,
+        max_overflow=1,
+        connect_args={"prepare_threshold": None, "connect_timeout": 10},
+    )
+engine = create_engine(url, pool_pre_ping=True, **options)
 Base = declarative_base()
 
 
@@ -50,7 +70,11 @@ class Report(Base):
     data = Column(JSON, nullable=False)
 
 
-Base.metadata.create_all(engine)
+with engine.begin() as connection:
+    if connection.dialect.name == "postgresql":
+        # Serialize initial table creation across simultaneous cold starts.
+        connection.execute(text("SELECT pg_advisory_xact_lock(83259841)"))
+    Base.metadata.create_all(connection)
 app = FastAPI(title="Verbalyze Studio")
 hasher = PasswordHasher()
 attempts = defaultdict(deque)

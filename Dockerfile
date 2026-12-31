@@ -14,7 +14,10 @@ ARG VOICE=0
 RUN pip install --no-cache-dir -r requirements.txt && if [ "$VOICE" = 1 ]; then pip install --no-cache-dir -r requirements-voice.txt; fi
 COPY backend ./backend
 COPY --from=build /app/studio/dist ./studio/dist
-COPY --from=build /app/studio/node_modules ./studio/node_modules
+# Only the runner needs Node packages after the UI is compiled.
+COPY --from=build /app/studio/node_modules/@jitl ./studio/node_modules/@jitl
+COPY --from=build /app/studio/node_modules/quickjs-emscripten ./studio/node_modules/quickjs-emscripten
+COPY --from=build /app/studio/node_modules/quickjs-emscripten-core ./studio/node_modules/quickjs-emscripten-core
 COPY studio/runner.mjs ./studio/runner.mjs
 RUN useradd --create-home --uid 10001 studio && mkdir /data && chown studio /data
 USER studio

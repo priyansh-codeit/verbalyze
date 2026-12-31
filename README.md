@@ -159,6 +159,26 @@ history, mobile layout, Monaco, login and simulated microphone playback.
 
 ## Deployment
 
+### Vercel Hobby
+
+1. In a dedicated Neon PostgreSQL project, open **Connect**, enable connection pooling and copy the full PostgreSQL URL, including its SSL settings.
+2. Import the GitHub repository on Vercel. Keep the project root at `./` and select **Services**. The [configuration](vercel.json) explicitly routes every path to the single `verbalyze` Dockerfile service. Leave install, build and output overrides unset. Avoid importing the Vite or FastAPI subprojects individually.
+3. Add these environment variables in Vercel before deploying.
+
+| Name | Value |
+| --- | --- |
+| `DATABASE_URL` | Full Neon pooled PostgreSQL connection string. Keep it private. |
+| `PORT` | `8000` |
+| `SECURE_COOKIE` | `1` |
+
+Use a separate database branch for previews if you enable them. Keep all database credentials out of client-side variables. Leave optional model and runner settings unset for the first launch. Do not set them to localhost on Vercel.
+
+4. Deploy, then open `/api/config` on the generated domain. It should respond with JSON. Check that `/` opens the studio, then register and reload to confirm account persistence. Tables are created at startup, so the database role needs permission to create tables.
+
+The container serves both the compiled UI and API, including the Node-based JavaScript runner. Local SQLite is for local development only. See [Vercel container runtime](https://vercel.com/docs/functions/runtimes/container) for runtime and plan limits.
+
+### Render
+
 The [Dockerfile](Dockerfile) serves the React build and FastAPI from the same
 origin. The [Render Blueprint](render.yaml) requests a free web instance.
 Supply a persistent PostgreSQL connection as `DATABASE_URL` through the host's

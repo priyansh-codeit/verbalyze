@@ -27,7 +27,7 @@ jobs:
         working-directory: studio
       - run: npm test --prefix studio
   smoke:
-    name: Container and public GitHub import
+    name: Vercel container, PostgreSQL and GitHub import
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -35,17 +35,33 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Validate Vercel configuration
+        run: |
+          python -m pip install jsonschema
+          curl -fsSL --retry 3 https://openapi.vercel.sh/vercel.json -o /tmp/verbalyze-schema.json
+          python -c 'import json,jsonschema; jsonschema.validate(json.load(open("vercel.json")),json.load(open("/tmp/verbalyze-schema.json")))'
       - run: docker build -t verbalyze-ci .
       - name: Check the deployed entry point and JavaScript runner
         env:
           GITHUB_READ_TOKEN: ${{ github.token }}
         run: |
-          docker run -d -e GITHUB_READ_TOKEN --name studio -p 127.0.0.1:8000:8000 verbalyze-ci
+          docker network create smoke
+          export POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          docker run -d --network smoke --name db -e POSTGRES_PASSWORD postgres:16-alpine
+          for i in {1..30}; do docker exec db pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
+          export DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@db/postgres"
+          docker run -d --network smoke -e DATABASE_URL -e VERCEL=1 -e SECURE_COOKIE=1 -e PORT=8123 -e GITHUB_READ_TOKEN --name studio -p 127.0.0.1:8000:8123 verbalyze-ci
           curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/api/config
           curl -fsS http://127.0.0.1:8000/ | grep 'Interview studio'
           curl -fsS -H 'X-Verbalyze: studio' -H 'Content-Type: application/json' \
             -d '{"language":"javascript","task":"peak","source":"function solve(input){return Math.max(...input.split(/ +/).map(Number))}"}' \
             http://127.0.0.1:8000/api/run | python -c 'import json,sys; assert json.load(sys.stdin)["passed"] == [True]*4'
+      - name: Verify persistent accounts on PostgreSQL
+        run: |
+          curl -fsS -H 'X-Verbalyze: studio' -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.org","password":"temporary-test-only"}' \
+            http://127.0.0.1:8000/api/register
+          docker exec db psql -U postgres -Atc 'SELECT count(*) FROM accounts' | grep -x 1
       - name: Import public source from this repository
         run: |
           curl -sS --retry 2 -H 'X-Verbalyze: studio' -H 'Content-Type: application/json' \
