@@ -27,15 +27,31 @@ from . import coach, context, challenges
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class MissingDatabase(RuntimeError):
+    pass
+
+
+class InvalidDatabase(RuntimeError):
+    pass
+
+
 def database_url():
     url = os.getenv("DATABASE_URL", "").strip()
+    if not url and os.getenv("VERCEL") == "1":
+        raise MissingDatabase("DATABASE_URL missing")
+    # Accept a copied shell snippet without executing shell syntax.
+    for prefix in ("DATABASE_URL=", "psql "):
+        if url.startswith(prefix):
+            url = url[len(prefix) :].strip()
+    if len(url) > 1 and url[0] == url[-1] and url[0] in ("'", '"'):
+        url = url[1:-1].strip()
     if url.startswith(("postgres://", "postgresql://")):
         url = "postgresql+psycopg://" + url.split("://", 1)[1]
     if os.getenv("VERCEL") == "1" and not url.startswith("postgresql+psycopg://"):
-        raise RuntimeError(
+        raise InvalidDatabase(
             "Set DATABASE_URL to a persistent PostgreSQL connection in Vercel."
         )
-    return url or "sqlite:///verbalyze.sqlite"
+    return url or os.getenv("LOCAL_SQLITE_URL", "sqlite:///verbalyze.sqlite")
 
 
 Base = declarative_base()
@@ -119,12 +135,31 @@ async def guard(request: Request, call_next):
 
 
 def unavailable(error):
+    # Return only predefined hints. Never serialize a driver error or connection URL.
+    reason = "Database connection failed."
+    if isinstance(error, MissingDatabase):
+        reason = "DATABASE_URL is missing from this deployment."
+    elif isinstance(error, (InvalidDatabase, ValueError)):
+        reason = "DATABASE_URL must be a PostgreSQL connection URL."
+    elif isinstance(error, SQLAlchemyError):
+        driver_error = str(getattr(error, "orig", "")).lower()
+        if "authentication failed" in driver_error:
+            reason = "PostgreSQL rejected the credentials."
+        elif "permission denied" in driver_error:
+            reason = "PostgreSQL denied access to the account tables."
+        elif (
+            "could not translate host" in driver_error
+            or "failed to resolve" in driver_error
+        ):
+            reason = "The configured database host could not be resolved."
+        elif "timeout" in driver_error:
+            reason = "PostgreSQL did not respond in time."
     logging.getLogger("uvicorn.error").warning(
         "Database unavailable (%s)", type(error).__name__
     )
     return HTTPException(
         503,
-        "Account storage unavailable. Try guest practice or check the server database settings.",
+        "Account storage unavailable. " + reason,
     )
 
 

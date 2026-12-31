@@ -21,6 +21,6 @@ COPY --from=build /app/studio/node_modules/quickjs-emscripten-core ./studio/node
 COPY studio/runner.mjs ./studio/runner.mjs
 RUN useradd --create-home --uid 10001 studio && mkdir /data && chown studio /data
 USER studio
-ENV DATABASE_URL=sqlite:////data/verbalyze.sqlite
+ENV LOCAL_SQLITE_URL=sqlite:////data/verbalyze.sqlite
 EXPOSE 8000
 CMD ["sh","-c","exec python -m uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -311,3 +311,17 @@ c.cookies.set("verbalyze","stale")
 assert c.get('/api/config').json()['storageOffline']
 """
     subprocess.run([sys.executable, "-c", script], check=True, env=env, timeout=20)
+
+
+def test_neon_copy_formats(monkeypatch):
+    from backend.main import database_url, MissingDatabase, unavailable
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(MissingDatabase):
+        database_url()
+    sample = "postgresql://user:secret@host/db?sslmode=require&channel_binding=require"
+    for value in [f"psql '{sample}'", f'DATABASE_URL="{sample}"', f"'{sample}'"]:
+        monkeypatch.setenv("DATABASE_URL", value)
+        assert database_url() == sample.replace("postgresql:", "postgresql+psycopg:")
+    assert "secret" not in unavailable(ValueError(sample)).detail
