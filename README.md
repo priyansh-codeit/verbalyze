@@ -5,7 +5,9 @@
 Practice a technical interview on code you actually wrote. Bring a public repository,
 explain a function aloud, answer a follow-up and compare your second attempt.
 
-![Verbalyze studio with five practice modes and session settings](docs/studio.png)
+[Explore Voice Universe](https://verbalyze-bxhy.vercel.app/) · [Open the interview studio](https://verbalyze-bxhy.vercel.app/#studio)
+
+![Voice Universe with an interactive audio sphere and a microphone preview](docs/voice-universe.jpg)
 
 [Start locally](#start-locally) · [Try an interview](#try-an-interview) · [Enable local AI](#enable-local-ai) · [Tests](#tests) · [Deployment](#deployment)
 
@@ -39,6 +41,13 @@ and visit the URL Vite prints. The root HTML and original JavaScript files
 preserve the earlier static prototype. Opening them directly launches version 1.
 
 ## Try an interview
+
+Choose **Start free interview** on the home page or go directly to `/#studio`.
+**Watch demo** walks through an example without using your microphone. **Try
+your mic** animates the sphere locally without recording. Voice previews on
+interviewer cards use browser speech synthesis and start switched off.
+
+![Verbalyze studio with five practice modes and session settings](docs/studio.png)
 
 1. Choose **Defend your code**, set one core question and paste
    `https://github.com/priyansh-codeit/verbalyze`. You can also paste a named

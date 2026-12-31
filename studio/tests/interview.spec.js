@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await expect(page.locator("h1")).toContainText("Think out loud");
 });
 test("interview, adaptive follow-up, score, retry and history", async ({

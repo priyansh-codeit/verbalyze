@@ -16,6 +16,7 @@ import { api, Config, Setup, Plan, Report, Row, Q, mean, modes } from "./data";
 import { Room, Orb } from "./Room";
 import { Dashboard, Summary, Feedback } from "./Insights";
 import "./style.css";
+import Landing from "./Landing";
 
 const icons = [Braces, MessagesSquare, Network, GitBranch, Code2];
 const initial: Setup = {
@@ -38,7 +39,9 @@ const initial: Setup = {
 };
 function App() {
   const [config, configure] = useState<Config>(),
-    [screen, view] = useState("studio"),
+    [screen, view] = useState(
+      location.hash === "#studio" ? "studio" : "landing",
+    ),
     [s, setup] = useState(initial),
     [reports, history] = useState<Report[]>([]),
     [error, warn] = useState(""),
@@ -69,6 +72,14 @@ function App() {
     }
   }
   function go(name: string) {
+    if (name === "landing" && location.hash)
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
+    if (name !== "landing" && location.hash !== "#studio")
+      window.history.pushState(null, "", "#studio");
     view(name);
     warn("");
     window.scrollTo(0, 0);
@@ -86,7 +97,13 @@ function App() {
     if (c.email) history(await api<Report[]>("history"));
   }
   useEffect(() => {
+    const pop = () => {
+      view(location.hash === "#studio" ? "studio" : "landing");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("popstate", pop);
     action(refresh);
+    return () => window.removeEventListener("popstate", pop);
   }, []);
   async function begin() {
     const data = await api<Plan>("plan", {
@@ -158,6 +175,20 @@ function App() {
       go("room");
     } else action(() => finish(list));
   }
+  if (screen === "landing")
+    return (
+      <Landing
+        email={config?.email ?? ""}
+        ready={!!config && !busy}
+        error={error}
+        account={() => go("account")}
+        enter={(mode, persona) => {
+          if (mode) change({ mode });
+          if (persona) change({ persona });
+          go("studio");
+        }}
+      />
+    );
   if (!config) return <main>{error || "Opening the studio…"}</main>;
   const locked = screen === "room" || screen === "feedback";
   const checkbox = (
@@ -199,7 +230,7 @@ function App() {
           <button
             className="brand"
             disabled={locked || busy}
-            onClick={() => go("studio")}
+            onClick={() => go(screen === "studio" ? "landing" : "studio")}
           >
             <AudioLines />
             verbalyze
