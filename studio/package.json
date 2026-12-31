@@ -1,0 +1,29 @@
+{
+  "name": "verbalyze-studio",
+  "private": true,
+  "type": "module",
+  "version": "2.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "playwright test",
+    "format": "prettier --write src"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "4.7.0",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^0.577.0",
+    "monaco-editor": "0.52.2",
+    "quickjs-emscripten": "^0.31.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "prettier": "^3.7.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.0"
+  }
+}

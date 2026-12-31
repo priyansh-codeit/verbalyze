@@ -2,3 +2,12 @@ node_modules/
 .DS_Store
 .system_generated/
 *.log
+.env
+.venv/
+*.sqlite*
+*.db
+__pycache__/
+.pytest_cache/
+dist/
+test-results/
+*.webm
